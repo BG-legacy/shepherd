@@ -1,0 +1,555 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── SESSION (connect-pg-simple) ──────────────────────────
+
+model Session {
+  sid    String   @id @db.VarChar
+  sess   Json
+  expire DateTime @db.Timestamp(6)
+
+  @@index([expire], name: "IDX_session_expire")
+  @@map("session")
+}
+
+// ─── USER ─────────────────────────────────────────────────
+
+model User {
+  id          String  @id @default(uuid())
+  googleId    String  @unique @map("google_id")
+  email       String  @unique
+  displayName String  @map("display_name")
+  avatarUrl   String? @map("avatar_url")
+  role        UserRole @default(MEMBER)
+  mode        UserMode @default(MEMBER)
+
+  // Onboarding
+  onboardingStep     Int     @default(1) @map("onboarding_step")
+  onboardingComplete Boolean @default(false) @map("onboarding_complete")
+  joinedVia          String? @map("joined_via")
+
+  // Care profile
+  lifeStage         String?  @map("life_stage")
+  carePref          String?  @map("care_pref")
+  currentlyCarrying String[] @default([]) @map("currently_carrying")
+  sheepState        SheepState @default(NEW_LAMB) @map("sheep_state")
+  neglectScore      Int     @default(0) @map("neglect_score")
+
+  // Church connection
+  orgId String? @map("org_id")
+
+  // Covenant
+  covenantAccepted   Boolean   @default(false) @map("covenant_accepted")
+  covenantAcceptedAt DateTime? @map("covenant_accepted_at")
+
+  // Timestamps
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  lastActiveAt DateTime? @map("last_active_at")
+
+  // Relations
+  organization        Organization?        @relation(fields: [orgId], references: [id])
+  flocksAsShepherd    Flock[]              @relation("FlockShepherd")
+  flockMemberships    FlockMember[]
+  shepherdAssignments ShepherdAssignment[] @relation("ShepherdAssignments")
+  memberAssignments   ShepherdAssignment[] @relation("MemberAssignments")
+  pulses              Pulse[]
+  posts               Post[]
+  sentMessages        Message[]            @relation("SentMessages")
+  receivedMessages    Message[]            @relation("ReceivedMessages")
+  careActions         ShepherdCareAction[] @relation("ShepherdCareActions")
+  careActionSubjects  ShepherdCareAction[] @relation("MemberCareActions")
+  milestones          Milestone[]
+  careLogs            CareLog[]            @relation("ShepherdCareLogs")
+  careLogSubjects     CareLog[]            @relation("MemberCareLogs")
+  onboardingSession   OnboardingSession?
+  reactions           Reaction[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  MEMBER
+  SHEPHERD
+  LEAD_SHEPHERD
+  PASTOR
+  CHURCH_ADMIN
+}
+
+enum UserMode {
+  MEMBER
+  SANCTUARY
+}
+
+enum SheepState {
+  THRIVING
+  WANDERING
+  LOST
+  NEW_LAMB
+}
+
+// ─── ORGANIZATION ─────────────────────────────────────────
+
+model Organization {
+  id   String @id @default(uuid())
+  name String
+  code String @unique @db.VarChar(6)
+  slug String @unique
+  plan OrgPlan @default(FREE)
+
+  city     String? @map("city")
+  state    String? @map("state")
+  timezone String  @default("America/New_York")
+
+  bio               String? @map("bio")
+  attendanceRange   String? @map("attendance_range")
+  worshipStyle      String? @map("worship_style")
+  womenInLeadership String? @map("women_in_leadership")
+  lgbtqAffirming    String? @map("lgbtq_affirming")
+  primaryLanguage   String  @default("english") @map("primary_language")
+
+  settings     Json @default("{}")
+  serviceTimes Json @default("[]") @map("service_times")
+
+  onboardingComplete Boolean @default(false) @map("onboarding_complete")
+  pastureScore       Int     @default(0) @map("pasture_score")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  members       User[]
+  flocks        Flock[]
+  posts         Post[]
+  events        Event[]
+  announcements Announcement[]
+  pulses        Pulse[]
+  milestones    Milestone[]
+
+  @@map("organizations")
+}
+
+enum OrgPlan {
+  FREE
+  FLOCK
+  COUNCIL
+  CATHEDRAL
+}
+
+// ─── FLOCK ────────────────────────────────────────────────
+
+model Flock {
+  id                String @id @default(uuid())
+  orgId             String @map("org_id")
+  name              String
+  shepherdId        String? @map("shepherd_id")
+  pastureScore      Int    @default(0) @map("pasture_score")
+  distributionScore Int    @default(100) @map("distribution_score")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  organization Organization       @relation(fields: [orgId], references: [id])
+  shepherd     User?               @relation("FlockShepherd", fields: [shepherdId], references: [id])
+  members      FlockMember[]
+  assignments  ShepherdAssignment[]
+  careActions  ShepherdCareAction[]
+
+  @@map("flocks")
+}
+
+model FlockMember {
+  id       String   @id @default(uuid())
+  flockId  String   @map("flock_id")
+  memberId String   @map("member_id")
+  joinedAt DateTime @default(now()) @map("joined_at")
+
+  flock  Flock @relation(fields: [flockId], references: [id])
+  member User  @relation(fields: [memberId], references: [id])
+
+  @@unique([flockId, memberId])
+  @@map("flock_members")
+}
+
+// ─── SHEPHERD ASSIGNMENT ──────────────────────────────────
+
+model ShepherdAssignment {
+  id          String           @id @default(uuid())
+  shepherdId  String           @map("shepherd_id")
+  memberId    String           @map("member_id")
+  flockId     String           @map("flock_id")
+  status      AssignmentStatus @default(ACTIVE)
+  handoffNote String?          @map("handoff_note")
+  assignedAt  DateTime         @default(now()) @map("assigned_at")
+
+  shepherd User  @relation("ShepherdAssignments", fields: [shepherdId], references: [id])
+  member   User  @relation("MemberAssignments", fields: [memberId], references: [id])
+  flock    Flock @relation(fields: [flockId], references: [id])
+
+  @@unique([memberId, status])
+  @@map("shepherd_assignments")
+}
+
+enum AssignmentStatus {
+  ACTIVE
+  TRANSFERRED
+  COMPLETED
+}
+
+// ─── PULSE ────────────────────────────────────────────────
+
+model Pulse {
+  id        String     @id @default(uuid())
+  memberId  String     @map("member_id")
+  orgId     String     @map("org_id")
+  state     PulseState
+  note      String?
+  voiceUrl  String?    @map("voice_url")
+  weekOf    DateTime   @map("week_of") @db.Date
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  member       User         @relation(fields: [memberId], references: [id])
+  organization Organization @relation(fields: [orgId], references: [id])
+
+  @@unique([memberId, weekOf])
+  @@map("pulses")
+}
+
+enum PulseState {
+  STRUGGLING
+  GETTING_BY
+  OKAY
+  THRIVING
+}
+
+// ─── POST ─────────────────────────────────────────────────
+
+model Post {
+  id               String           @id @default(uuid())
+  authorId         String           @map("author_id")
+  orgId            String           @map("org_id")
+  content          String
+  postType         PostType         @default(UPDATE) @map("post_type")
+  isAnonymous      Boolean          @default(false) @map("is_anonymous")
+  moderationStatus ModerationStatus @default(PENDING) @map("moderation_status")
+  crisisFlag       Boolean          @default(false) @map("crisis_flag")
+  prayerCount      Int              @default(0) @map("prayer_count")
+  reactionCount    Int              @default(0) @map("reaction_count")
+  linkedPostId     String?          @map("linked_post_id")
+  createdAt        DateTime         @default(now()) @map("created_at")
+
+  author       User         @relation(fields: [authorId], references: [id])
+  organization Organization @relation(fields: [orgId], references: [id])
+  linkedPost   Post?        @relation("LinkedPosts", fields: [linkedPostId], references: [id])
+  linkedFrom   Post[]       @relation("LinkedPosts")
+  reactions    Reaction[]
+
+  @@map("posts")
+}
+
+enum PostType {
+  UPDATE
+  PRAYER
+  ANSWERED
+  MILESTONE
+  PRAISE
+  QUESTION
+}
+
+enum ModerationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  FLAGGED
+  HUMAN_REVIEW
+}
+
+// ─── REACTION ─────────────────────────────────────────────
+
+model Reaction {
+  id        String       @id @default(uuid())
+  postId    String       @map("post_id")
+  userId    String       @map("user_id")
+  type      ReactionType @default(PRAYER)
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  post Post @relation(fields: [postId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([postId, userId, type])
+  @@map("reactions")
+}
+
+enum ReactionType {
+  PRAYER
+  HEART
+  CELEBRATE
+  AMEN
+}
+
+// ─── MESSAGE ──────────────────────────────────────────────
+
+model Message {
+  id          String      @id @default(uuid())
+  senderId    String      @map("sender_id")
+  recipientId String      @map("recipient_id")
+  content     String
+  isRead      Boolean     @default(false) @map("is_read")
+  messageType MessageType @default(TEXT) @map("message_type")
+  crisisFlag  Boolean     @default(false) @map("crisis_flag")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  sender    User @relation("SentMessages", fields: [senderId], references: [id])
+  recipient User @relation("ReceivedMessages", fields: [recipientId], references: [id])
+
+  @@map("messages")
+}
+
+enum MessageType {
+  TEXT
+  VOICE
+  AI_DRAFT
+  CROOK
+  CHECK_IN
+  PRAYER
+}
+
+// ─── CROOK ALERT ──────────────────────────────────────────
+
+model CrookAlert {
+  id            String      @id @default(uuid())
+  memberId      String      @map("member_id")
+  shepherdId    String      @map("shepherd_id")
+  triggerReason String      @map("trigger_reason")
+  contextData   Json        @default("{}") @map("context_data")
+  aiDraft       String?     @map("ai_draft")
+  status        CrookStatus @default(PENDING)
+  daysSilent    Int         @default(0) @map("days_silent")
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  @@map("crook_alerts")
+}
+
+enum CrookStatus {
+  PENDING
+  SENT
+  DISMISSED
+  ESCALATED
+}
+
+// ─── MILESTONE ────────────────────────────────────────────
+
+model Milestone {
+  id            String        @id @default(uuid())
+  memberId      String        @map("member_id")
+  orgId         String        @map("org_id")
+  milestoneType MilestoneType @map("milestone_type")
+  celebrated    Boolean       @default(false)
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  member       User         @relation(fields: [memberId], references: [id])
+  organization Organization @relation(fields: [orgId], references: [id])
+
+  @@map("milestones")
+}
+
+enum MilestoneType {
+  DAY_30
+  DAY_90
+  DAY_180
+  RECOVERED
+  STREAK
+}
+
+// ─── SHEPHERD CARE ACTION ─────────────────────────────────
+
+model ShepherdCareAction {
+  id         String         @id @default(uuid())
+  shepherdId String         @map("shepherd_id")
+  memberId   String         @map("member_id")
+  flockId    String         @map("flock_id")
+  actionType CareActionType @map("action_type")
+  weekOf     DateTime       @map("week_of") @db.Date
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  shepherd User  @relation("ShepherdCareActions", fields: [shepherdId], references: [id])
+  member   User  @relation("MemberCareActions", fields: [memberId], references: [id])
+  flock    Flock @relation(fields: [flockId], references: [id])
+
+  @@map("shepherd_care_actions")
+}
+
+enum CareActionType {
+  MESSAGE
+  CROOK
+  MILESTONE
+  PULSE_RESPONSE
+  EVENT_INVITE
+  VOICE_NOTE
+  WELCOME
+}
+
+// ─── NEGLECT ALERT ────────────────────────────────────────
+
+model NeglectAlert {
+  id            String           @id @default(uuid())
+  shepherdId    String           @map("shepherd_id")
+  memberId      String           @map("member_id")
+  flockId       String           @map("flock_id")
+  alertType     NeglectAlertType @map("alert_type")
+  daysNeglected Int              @default(0) @map("days_neglected")
+  status        NeglectStatus    @default(PENDING)
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  @@map("neglect_alerts")
+}
+
+enum NeglectAlertType {
+  FAVORITE
+  NEGLECTED
+  CLUSTER
+  GHOST
+}
+
+enum NeglectStatus {
+  PENDING
+  NUDGED
+  ACTIONED
+  ESCALATED
+  DISMISSED
+}
+
+// ─── CARE LOG ─────────────────────────────────────────────
+
+model CareLog {
+  id         String   @id @default(uuid())
+  shepherdId String   @map("shepherd_id")
+  memberId   String   @map("member_id")
+  note       String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  shepherd User @relation("ShepherdCareLogs", fields: [shepherdId], references: [id])
+  member   User @relation("MemberCareLogs", fields: [memberId], references: [id])
+
+  @@map("care_logs")
+}
+
+// ─── EVENT ────────────────────────────────────────────────
+
+model Event {
+  id          String    @id @default(uuid())
+  orgId       String    @map("org_id")
+  createdBy   String    @map("created_by")
+  title       String
+  eventType   String    @map("event_type")
+  description String?
+  startsAt    DateTime  @map("starts_at")
+  endsAt      DateTime? @map("ends_at")
+  location    String?
+  isOnline    Boolean   @default(false) @map("is_online")
+  capacity    Int?
+  audience    String    @default("everyone")
+  flockIds    String[]  @default([]) @map("flock_ids")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [orgId], references: [id])
+  rsvps        EventRsvp[]
+
+  @@map("events")
+}
+
+model EventRsvp {
+  id        String     @id @default(uuid())
+  eventId   String     @map("event_id")
+  memberId  String     @map("member_id")
+  status    RsvpStatus
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  event Event @relation(fields: [eventId], references: [id])
+
+  @@unique([eventId, memberId])
+  @@map("event_rsvps")
+}
+
+enum RsvpStatus {
+  GOING
+  MAYBE
+  NOT_GOING
+}
+
+// ─── ANNOUNCEMENT ─────────────────────────────────────────
+
+model Announcement {
+  id               String    @id @default(uuid())
+  orgId            String    @map("org_id")
+  authorId         String    @map("author_id")
+  content          String
+  announcementType String    @map("announcement_type")
+  isPastoralWord   Boolean   @default(false) @map("is_pastoral_word")
+  expiresAt        DateTime? @map("expires_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [orgId], references: [id])
+
+  @@map("announcements")
+}
+
+// ─── LETTER (anonymous) ──────────────────────────────────
+
+model Letter {
+  id          String   @id @default(uuid())
+  content     String
+  entryPath   String?  @map("entry_path")
+  isSanctuary Boolean  @default(false) @map("is_sanctuary")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("letters")
+}
+
+// ─── ONBOARDING SESSION ───────────────────────────────────
+
+model OnboardingSession {
+  id          String    @id @default(uuid())
+  userId      String    @unique @map("user_id")
+  userType    String    @map("user_type")
+  currentStep Int       @default(1) @map("current_step")
+  totalSteps  Int       @default(6) @map("total_steps")
+  answers     Json      @default("{}")
+
+  step1Done Boolean @default(false) @map("step1_done")
+  step2Done Boolean @default(false) @map("step2_done")
+  step3Done Boolean @default(false) @map("step3_done")
+  step4Done Boolean @default(false) @map("step4_done")
+  step5Done Boolean @default(false) @map("step5_done")
+  step6Done Boolean @default(false) @map("step6_done")
+  step7Done Boolean @default(false) @map("step7_done")
+  step8Done Boolean @default(false) @map("step8_done")
+
+  completedAt DateTime? @map("completed_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("onboarding_sessions")
+}
+
+// ─── INVITE TOKEN ─────────────────────────────────────────
+
+model InviteToken {
+  id         String    @id @default(uuid())
+  orgId      String    @map("org_id")
+  createdBy  String    @map("created_by")
+  email      String
+  role       UserRole
+  token      String    @unique
+  flockId    String?   @map("flock_id")
+  accepted   Boolean   @default(false)
+  acceptedAt DateTime? @map("accepted_at")
+  acceptedBy String?   @map("accepted_by")
+  expiresAt  DateTime  @map("expires_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@map("invite_tokens")
+}

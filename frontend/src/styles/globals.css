@@ -1,0 +1,343 @@
+@import "tailwindcss";
+
+@theme {
+  /* ═══════════════════════════════════════════════════════
+     SHEPHERD DESIGN TOKENS
+     ═══════════════════════════════════════════════════════ */
+
+  /* Core warmth */
+  --color-shepherd-void:    #0D0906;
+  --color-shepherd-deep:    #1C0F08;
+  --color-shepherd-dark:    #2C1810;
+  --color-shepherd-bark:    #3D2314;
+  --color-shepherd-soil:    #5C3D2E;
+  --color-shepherd-brown:   #7A5240;
+  --color-shepherd-tan:     #A67C68;
+  --color-shepherd-pale:    #C4A090;
+
+  /* Cream — primary light palette */
+  --color-shepherd-cream:   #FEFCF8;
+  --color-shepherd-mist:    #FAF7F2;
+  --color-shepherd-stone:   #F0E6D3;
+  --color-shepherd-linen:   #E8DDD0;
+  --color-shepherd-dust:    #D4C4B4;
+
+  /* Gold — the warmth signal */
+  --color-shepherd-gold:    #D4A853;
+  --color-shepherd-gold-d:  #C49A3C;
+  --color-shepherd-gold-l:  #E8C87A;
+  --color-shepherd-gold-p:  #F5E6C0;
+  --color-shepherd-gold-g:  #FBF3E0;
+
+  /* Semantic states */
+  --color-shepherd-moss:    #4A6741;
+  --color-shepherd-moss-l:  #6B9462;
+  --color-shepherd-amber:   #C49A3C;
+  --color-shepherd-ember:   #C4622D;
+  --color-shepherd-sky:     #4A7BA7;
+
+  /* State backgrounds + borders for badges */
+  --color-state-thriving:        #4A6741;
+  --color-state-thriving-bg:     #EAF3DE;
+  --color-state-thriving-border: #6B9462;
+  --color-state-wandering:       #C49A3C;
+  --color-state-wandering-bg:    #FAEEDA;
+  --color-state-wandering-border:#D4A853;
+  --color-state-lost:            #C4622D;
+  --color-state-lost-bg:         #FCEBEB;
+  --color-state-lost-border:     #F09595;
+  --color-state-new-lamb:        #4A7BA7;
+  --color-state-new-lamb-bg:     #E6F1FB;
+  --color-state-new-lamb-border: #85B7EB;
+
+  /* Post type badge colors */
+  --color-badge-answered-bg:     #EAF3DE;
+  --color-badge-answered-text:   #4A6741;
+  --color-badge-milestone-bg:    #FBF3E0;
+  --color-badge-milestone-text:  #8B6420;
+  --color-badge-prayer-bg:       #EEEDFE;
+  --color-badge-prayer-text:     #534AB7;
+  --color-badge-praise-bg:       #FAEEDA;
+  --color-badge-praise-text:     #854F0B;
+
+  /* Typography */
+  --font-display: 'Playfair Display', serif;
+  --font-body: 'Lora', serif;
+  --font-ui: 'DM Sans', sans-serif;
+
+  /* Shadows */
+  --shadow-card:  0 2px 16px rgba(92,61,46,0.06), 0 0 0 1px rgba(92,61,46,0.04);
+  --shadow-float: 0 8px 32px rgba(44,24,16,0.12), 0 0 0 1px rgba(212,168,83,0.08);
+  --shadow-deep:  0 24px 64px rgba(28,15,8,0.18);
+
+  /* Border radius */
+  --radius-pill:   100px;
+  --radius-card:   20px;
+  --radius-inner:  12px;
+  --radius-subtle: 8px;
+
+  /* Spacing scale */
+  --spacing-xs:  4px;
+  --spacing-sm:  8px;
+  --spacing-md:  16px;
+  --spacing-lg:  24px;
+  --spacing-xl:  40px;
+  --spacing-2xl: 64px;
+  --spacing-3xl: 96px;
+
+  /* Legacy aliases for existing components */
+  --color-gold-deep: #8B6420;
+  --color-gold-mid: #C49A3C;
+  --color-gold-warm: #D4A853;
+  --color-gold-light: #E8C87A;
+  --color-gold-pale: #F5E6C0;
+  --color-gold-glow: #FBF3E0;
+  --color-brown-deep: #2C1810;
+  --color-brown-dark: #3D2314;
+  --color-brown-mid: #5C3D2E;
+  --color-brown-warm: #7A5240;
+  --color-brown-light: #A67C68;
+  --color-brown-pale: #C4A090;
+  --color-cream-deep: #F0E6D3;
+  --color-cream-mid: #FAF7F2;
+  --color-cream-light: #FAF7F2;
+  --color-cream-white: #FEFCF8;
+  --color-moss: #4A6741;
+  --color-moss-light: #6B9462;
+  --color-ember: #C4622D;
+  --color-sky: #4A7BA7;
+  --color-s-void: #0D0906;
+  --color-s-deep: #1A0F08;
+  --color-s-dark: #2C1810;
+  --color-s-mid: #3D2314;
+  --color-s-warm: #5C3D2E;
+  --color-s-brown: #7A5240;
+  --color-s-tan: #A67C68;
+  --color-s-pale: #C4A090;
+  --color-s-gold-deep: #8B6420;
+  --color-s-gold-mid: #C49A3C;
+  --color-s-gold: #D4A853;
+  --color-s-gold-light: #E8C87A;
+  --color-s-gold-pale: #F5E6C0;
+  --color-s-ember: #C4622D;
+  --color-s-moss: #4A6741;
+  --color-s-moss-light: #6B9462;
+}
+
+/* ═══════════════════════════════════════════════════════
+   BASE LAYER
+   ═══════════════════════════════════════════════════════ */
+@layer base {
+  html {
+    font-family: var(--font-body);
+    color: var(--color-shepherd-deep);
+    background-color: var(--color-shepherd-cream);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+
+  button, label, input, select, textarea {
+    font-family: var(--font-ui);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   UTILITY LAYER
+   ═══════════════════════════════════════════════════════ */
+@layer utilities {
+
+  /* Grain texture — apply to hero areas and dark surfaces */
+  .grain-overlay {
+    position: relative;
+  }
+  .grain-overlay::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.035;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 128px 128px;
+    mix-blend-mode: overlay;
+  }
+
+  /* Entrance animation */
+  .fade-up {
+    animation: fadeUp 250ms ease-out both;
+  }
+
+  /* Gentle pulse — loading state (gold, never spinner) */
+  .breathing {
+    animation: breathe 3s ease-in-out infinite;
+  }
+
+  /* State dot pulse for thriving members */
+  .state-pulse {
+    animation: statePulse 3s ease-in-out infinite;
+  }
+
+  /* Mobile container */
+  .mobile-container {
+    max-width: 430px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Button press micro-interaction */
+  .btn-press {
+    transition: transform 80ms ease;
+  }
+  .btn-press:active {
+    transform: scale(0.98);
+  }
+
+  /* Card hover micro-interaction */
+  .card-hover {
+    transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  }
+  .card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-float);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   KEYFRAMES
+   ═══════════════════════════════════════════════════════ */
+
+/* Entrance: fade + 8px translateY, 250ms ease-out */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Gentle pulse on gold (loading) */
+@keyframes breathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 0.85;
+  }
+}
+
+/* State dot pulse for thriving — like a heartbeat, slow and calm */
+@keyframes statePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 currentColor;
+    opacity: 1;
+  }
+  50% {
+    box-shadow: 0 0 0 6px transparent;
+    opacity: 0.7;
+  }
+}
+
+/* Stagger for list items — 60ms between */
+.fade-stagger > * {
+  opacity: 0;
+  animation: fadeUp 250ms ease-out forwards;
+}
+.fade-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.fade-stagger > *:nth-child(2) { animation-delay: 60ms; }
+.fade-stagger > *:nth-child(3) { animation-delay: 120ms; }
+.fade-stagger > *:nth-child(4) { animation-delay: 180ms; }
+.fade-stagger > *:nth-child(5) { animation-delay: 240ms; }
+.fade-stagger > *:nth-child(6) { animation-delay: 300ms; }
+.fade-stagger > *:nth-child(7) { animation-delay: 360ms; }
+.fade-stagger > *:nth-child(8) { animation-delay: 420ms; }
+
+/* Candle flicker */
+@keyframes candleFlicker {
+  0%, 100% { opacity: 0.9; transform: scaleY(1) translateX(0); }
+  25% { opacity: 1; transform: scaleY(1.03) translateX(0.5px); }
+  50% { opacity: 0.85; transform: scaleY(0.97) translateX(-0.3px); }
+  75% { opacity: 0.95; transform: scaleY(1.01) translateX(0.2px); }
+}
+
+@keyframes candleGlow {
+  0%, 100% { opacity: 0.06; transform: scale(1); }
+  50% { opacity: 0.09; transform: scale(1.05); }
+}
+
+/* Checkmark draw-in for pulse confirmation */
+@keyframes drawCheck {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Sanctuary Mode */
+.sanctuary-grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  opacity: 0.03;
+  pointer-events: none;
+  z-index: 50;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 128px 128px;
+  mix-blend-mode: overlay;
+}
+
+@keyframes cursorBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes dotBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes sanctuaryFadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes crisisPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(196, 98, 45, 0.15); }
+  50% { box-shadow: 0 0 20px 4px rgba(196, 98, 45, 0.1); }
+}
+
+/* Wool report load — text fade word by word */
+@keyframes wordFadeIn {
+  from { opacity: 0; filter: blur(2px); }
+  to { opacity: 1; filter: blur(0); }
+}
+
+/* New message notification — letter unfold */
+@keyframes letterUnfold {
+  0% { transform: scaleY(0.6); opacity: 0; }
+  60% { transform: scaleY(1.05); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+/* Skeleton loading pulse */
+@keyframes skeletonPulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+.skeleton-pulse {
+  animation: skeletonPulse 1.5s ease-in-out infinite;
+}
+
+/* Dots loading animation for buttons */
+@keyframes dotPulse {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.3); opacity: 1; }
+}
